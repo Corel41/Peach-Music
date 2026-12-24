@@ -1,0 +1,77 @@
+{
+  "description": "Shared recording key test vectors. The worker and the Flutter app must produce the same keys.",
+  "algorithm": "sha256 hex of normalizedTitle|normalizedArtist|durationBucket|version; durationBucket rounds durations to the nearest 2 seconds and is 'unknown' for null",
+  "vectors": [
+    {
+      "name": "original",
+      "input": {
+        "title": "Tumaini",
+        "artistName": "Sauti Band",
+        "durationMs": 200000
+      },
+      "preimage": "tumaini|sauti band|200s|original",
+      "expected": "ba2c3c8d47b96273e90e4834498111f37d8999ed439b89968f48d6b6cc906866"
+    },
+    {
+      "name": "official audio noise and 2s bucket",
+      "input": {
+        "title": "TUMAINI (Official Audio)",
+        "artistName": "Sauti Band",
+        "durationMs": 200900
+      },
+      "preimage": "tumaini|sauti band|200s|original",
+      "expected": "ba2c3c8d47b96273e90e4834498111f37d8999ed439b89968f48d6b6cc906866"
+    },
+    {
+      "name": "live version",
+      "input": {
+        "title": "Tumaini",
+        "artistName": "Sauti Band",
+        "durationMs": 200000,
+        "version": "live"
+      },
+      "preimage": "tumaini|sauti band|200s|live",
+      "expected": "e00f55dfa07a961e5968fbba4b8fe7f13a721aae6bffad1336ffd57ed36c08da"
+    },
+    {
+      "name": "different duration",
+      "input": {
+        "title": "Tumaini",
+        "artistName": "Sauti Band",
+        "durationMs": 240000
+      },
+      "preimage": "tumaini|sauti band|240s|original",
+      "expected": "e97706865a63117ab295d8ba73382cc685ae990dee48e861f1b299ae48d025d6"
+    },
+    {
+      "name": "diacritics and punctuation",
+      "input": {
+        "title": "Caf\u00e9!",
+        "artistName": "\u00c9lodie",
+        "durationMs": 12345
+      },
+      "preimage": "cafe|elodie|12s|original",
+      "expected": "7a24bf770545c70b31baf3e7c3e9641ff9e76b8cafafa4facc373e9d2b2625b6"
+    },
+    {
+      "name": "unknown duration",
+      "input": {
+        "title": "Sketch",
+        "artistName": "Unknown",
+        "durationMs": null
+      },
+      "preimage": "sketch|unknown|unknown|original",
+      "expected": "a64273dbd5bfe275f5d4d5c6d1ce96c6a900aeed136d29de36123148c07a31b6"
+    },
+    {
+      "name": "feat kept, punctuation removed",
+      "input": {
+        "title": "Song (feat. A.B.)",
+        "artistName": "Sauti Band",
+        "durationMs": 180000
+      },
+      "preimage": "song feat a b|sauti band|180s|original",
+      "expected": "1b70de948eb34ccc4d3258d4ca2ddee0024ce8afcad279a0e69f264f2e252206"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+# Peach Music setup
+
+This page lists the secrets, where each one goes, and the owner steps to create
+the Supabase project and the Cloudflare R2 bucket.
+
+Never commit real secrets. Files that match `.env*` are ignored by git, except
+`.env.example` files. The Flutter app holds only `SUPABASE_URL` and
+`SUPABASE_ANON_KEY`. It must never hold the service-role key, R2 keys or the
+Audius key.
+
+## Secret list
+
+| Variable | Where it goes | Notes |
+|---|---|---|
+| `R2_ACCOUNT_ID` | Edge Function secrets and worker env | Cloudflare account id |
+| `R2_ACCESS_KEY_ID` | Edge Function secrets and worker env | R2 API token access key |
+| `R2_SECRET_ACCESS_KEY` | Edge Function secrets and worker env | R2 API token secret |
+| `R2_BUCKET_NAME` | Edge Function secrets and worker env | Private media bucket, for example `peach-music-media` |
+| `R2_ENDPOINT` | Edge Function secrets and worker env | `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| `R2_PUBLIC_BASE_URL` | Worker env (optional) | Leave empty. Set it only for a deliberate public-delivery setup |
+| `SUPABASE_URL` | Worker env and app build | Project URL; the app gets it with `--dart-define` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Worker env only | Full database access. Never put it in the app |
+| `ACQUISITION_PROVIDER` | Worker env | Set to `audius` |
+| `AUDIUS_API_KEY` | Worker env only | Free key from https://api.audius.co/plans. See [providers/audius.md](providers/audius.md) |
+| `FFMPEG_PATH` | Worker env | Path to the `ffmpeg` program. `ffprobe` is expected next to it, or on `PATH` |
+| `POLL_INTERVAL_MS` | Worker env | Delay between job claims. Start with `2000` |
+| `SUPABASE_ANON_KEY` | App build only | Public client key; pass it with `--dart-define` |
+
+"Edge Function secrets" means: Supabase dashboard, project, Edge Functions,
+Secrets (or `supabase secrets set`). "Worker env" means `worker/.env` on your
+machine and the host environment variables in deployment. See `.env.example`
+and `worker/.env.example`.
+
+## Tools
+
+- Node.js 24 and npm for the worker.
+- Supabase CLI and Docker for the local stack and database tests.
+- `ffmpeg` and `ffprobe` for audio checks.
+- Flutter and the Android SDK for the app and admin tasks (Tasks 13 and up).
+- A Supabase account, a Cloudflare account with R2, and a free Audius API key.
+
+## Owner steps
+
+### 1. Create the Supabase project
+
+1. Create a project in the Supabase dashboard. Note the project ref.
+2. Open Project Settings, API. Copy the Project URL, the `anon` key and the
+   `service_role` key. Keep the service-role key out of the app and out of git.
+3. On your machine, link the repository to the project:
+
+   ```bash
+   supabase login
+   supabase link --project-ref <your-project-ref>
+   ```
+
+4. Set the Edge Function secrets in the dashboard (Edge Functions, Secrets):
+   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+   `R2_BUCKET_NAME`, `R2_ENDPOINT`. Do not set the R2, Audius or service-role
+   keys as app build values.
+
+### 2. Run the local stack (optional, needs Docker)
+
+The local configuration is in `supabase/config.toml`. It was written by hand
+because this build machine has no Supabase CLI or Docker.
+
+```bash
+supabase start          # local API at http://127.0.0.1:54321
+supabase status         # prints the local API URL and local keys
+supabase db reset       # applies migrations in supabase/migrations/
+supabase test db        # runs supabase/tests/*.sql (pgTAP)
+```
+
+`supabase/tests/000_setup.sql` is the first pgTAP test. It must pass before any
+migration exists. Use the local keys from `supabase status` in `worker/.env`
+for local development.
+
+### 3. Create the Cloudflare R2 bucket
+
+1. In the Cloudflare dashboard, open R2 and create a bucket, for example
+   `peach-music-media`. Keep it private.
+2. Create an R2 API token with Object Read and Write access for this bucket.
+   Copy the access key id and the secret access key once.
+3. Copy the account id from the R2 overview page.
+4. The endpoint is `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`.
+5. Leave `R2_PUBLIC_BASE_URL` empty. Playback uses time-limited signed URLs.
+
+### 4. Create the Audius API key
+
+1. Go to https://api.audius.co/plans and create a free key (10 requests/s,
+   500,000 requests per month).
+2. Put the key in the worker env as `AUDIUS_API_KEY`. Never put it in the app.
+3. Read the policy limits in [providers/audius.md](providers/audius.md). Ask
+   Audius (api@audius.co) in writing before you keep long-lived copies in R2.
+
+### 5. Fill the worker environment
+
+```bash
+cp worker/.env.example worker/.env
+# edit worker/.env with the values above
+```
+
+Install `ffmpeg` so that both `ffmpeg` and `ffprobe` are available. If
+`ffmpeg` is not on `PATH`, set `FFMPEG_PATH` to its full path.
+
+### 6. Build the Flutter app (later tasks)
+
+Build and run with build-time values only:
+
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=<anon-key>
+```
+
+## Safety rules
+
+- Do not commit a real secret, and do not put secrets in logs, error text,
+  database rows or the Flutter app.
+- If a key leaks, rotate it in the provider dashboard, then update the Edge
+  Function secrets or the worker env.
+- The Edge Functions answer playback and acquisition requests for signed-in
+  users only. The worker uses the service-role key and runs outside the app.

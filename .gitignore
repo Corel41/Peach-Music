@@ -1,0 +1,20 @@
+# Local environment files. Keep the examples, ignore real secrets.
+.env*
+!.env.example
+
+# Node worker
+worker/node_modules
+worker/.env
+
+# Flutter app and admin build output
+app/.dart_tool
+app/build
+admin/build
+
+# Supabase local stack state
+.supabase/
+
+# Android signing and service files
+*.keystore
+key.properties
+app/android/app/google-services.json

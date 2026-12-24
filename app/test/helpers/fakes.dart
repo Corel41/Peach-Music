@@ -285,6 +285,11 @@ class InMemoryLibraryApi implements LibraryApi {
         if (songs.containsKey(id)) Map<String, dynamic>.from(songs[id]!),
     ];
   }
+
+  final List<String> followedArtists = [];
+
+  @override
+  Future<List<String>> followedArtistIds() async => List.of(followedArtists);
 }
 
 /// In-memory DownloadApi. Rows keep the embedded song shape used by

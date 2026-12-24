@@ -112,6 +112,8 @@ abstract class LibraryApi {
   Future<void> callRecordListening(String songId, int msPlayed, bool completed);
 
   Future<List<Map<String, dynamic>>> songsByIds(List<String> ids);
+
+  Future<List<String>> followedArtistIds();
 }
 
 class SupabaseLibraryApi implements LibraryApi {
@@ -264,6 +266,12 @@ class SupabaseLibraryApi implements LibraryApi {
     final rows = await _client.from('songs').select(_songColumns).inFilter('id', ids);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
+
+  @override
+  Future<List<String>> followedArtistIds() async {
+    final rows = await _client.from('followed_artists').select('artist_id').eq('user_id', _userId);
+    return rows.map((row) => row['artist_id'] as String).toList();
+  }
 }
 
 final libraryRepositoryProvider = Provider<LibraryRepository>(
@@ -389,6 +397,8 @@ class LibraryRepository {
   Future<void> recordPlayback(String songId, int msPlayed, bool completed) {
     return _api.callRecordListening(songId, msPlayed, completed);
   }
+
+  Future<List<String>> followedArtistIds() => _api.followedArtistIds();
 
   Future<List<Song>> _songsOrdered(List<String> ids) async {
     if (ids.isEmpty) return const [];

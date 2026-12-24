@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Flutter / Android
+flutter/build/
+flutter/android/.gradle/
+flutter/android/app/build/
+*.jks
+release.jks
+
+# Logs & env
+*.log
+.env
+.env.*
+!.env.example

@@ -8,6 +8,8 @@ import '../features/auth/signup_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/player/mini_player.dart';
+import '../features/player/now_playing_screen.dart';
+import '../features/player/queue_sheet.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/search/search_screen.dart';
 
@@ -61,10 +63,10 @@ GoRouter createRouter(AuthState auth) {
           ]),
         ],
       ),
-      GoRoute(path: '/now-playing', builder: (context, state) => const _RoutePlaceholder(title: 'Now playing')),
+      GoRoute(path: '/now-playing', builder: (context, state) => const NowPlayingScreen()),
       GoRoute(path: '/song/:id', builder: (context, state) => _RoutePlaceholder(title: 'Song ${state.pathParameters['id']}')),
       GoRoute(path: '/playlist/:id', builder: (context, state) => _RoutePlaceholder(title: 'Playlist ${state.pathParameters['id']}')),
-      GoRoute(path: '/queue', builder: (context, state) => const _RoutePlaceholder(title: 'Queue')),
+      GoRoute(path: '/queue', builder: (context, state) => const QueueSheet(embedded: true)),
       GoRoute(path: '/downloads', builder: (context, state) => const _RoutePlaceholder(title: 'Downloads')),
     ],
   );

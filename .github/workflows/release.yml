@@ -70,9 +70,9 @@ jobs:
           cd flutter
           flutter build apk --release 2>&1 | tee /tmp/build.log || {
             echo ""
-            echo "================ FLUTTER BUILD FAILED — last 150 lines ================"
-            tail -150 /tmp/build.log
-            echo "================ END OF BUILD LOG ==================="
+            echo "========== FLUTTER BUILD FAILED - last 180 lines =========="
+            tail -n 180 /tmp/build.log
+            echo "========== END OF BUILD LOG =========="
             exit 1
           }
 

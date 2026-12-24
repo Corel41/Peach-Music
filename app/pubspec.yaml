@@ -1,7 +1,7 @@
 name: peach_music
 description: Peach Music Android app
 publish_to: "none"
-version: 0.0.02+1
+version: 0.0.06+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

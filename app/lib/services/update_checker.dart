@@ -39,8 +39,8 @@ Future<UpdateCheckResultWithInfo> checkForUpdate({
   required String currentVersion,
 }) async {
   // Return early if offline.
-  final connectivityResult = await Connectivity().checkConnectionStatus;
-  if (connectivityResult == ConnectivityResult.none) {
+  final connectivityResult = await Connectivity().checkConnectivity();
+  if (connectivityResult.contains(ConnectivityResult.none)) {
     return UpdateCheckResultWithInfo(result: UpdateCheckResult.noUpdate);
   }
 
@@ -93,7 +93,7 @@ Future<UpdateCheckResultWithInfo> checkForUpdate({
       result: UpdateCheckResult.updateAvailable,
       info: releaseInfo,
     );
-  } on DioError {
+  } on DioException {
     return UpdateCheckResultWithInfo(result: UpdateCheckResult.error);
   }
 }

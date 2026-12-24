@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -38,32 +38,17 @@ jobs:
           cp -rf "$WT/peach_music/android" android
           flutter pub get
 
-      - name: Generate demo signing keystore + configure release signing
+      - name: Configure debug-signed release build (internal preview)
         shell: bash
         run: |
           set -e
           cd flutter/android/app
-          keytool -genkey -v \
-            -keystore release.jks \
-            -keyalg RSA -keysize 2048 -validity 3650 \
-            -alias peach \
-            -storepass peach-demo-storepass \
-            -keypass peach-demo-keypass \
-            -dname "CN=Peach Music"
           cat >> build.gradle <<'EOF'
-          
+
           android {
-              signingConfigs {
-                  release {
-                      storeFile file('release.jks')
-                      storePassword 'peach-demo-storepass'
-                      keyAlias 'peach'
-                      keyPassword 'peach-demo-keypass'
-                  }
-              }
               buildTypes {
                   release {
-                      signingConfig signingConfigs.release
+                      signingConfig signingConfigs.debug
                       minifyEnabled false
                       shrinkResources false
                   }
@@ -98,7 +83,7 @@ jobs:
             --notes "$(cat <<'NOTES'
           Internal preview build for v0.0.0001.
           - Built by GitHub Actions (flutter build apk --release).
-          - Signed with a throwaway demo keystore (internal preview only; not a Play Store production build).
+          - Signed with the default debug keystore (internal preview only; NOT a Play Store production build).
           - Installable via: adb install -r app-release.apk
           - Every track is local placeholder data; real catalogue is meant to be served from Supabase + Cloudflare R2 per the project spec.
           NOTES

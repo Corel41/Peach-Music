@@ -99,7 +99,7 @@ ThemeData peachTheme() {
       shape: RoundedRectangleBorder(borderRadius: _sheetRadius),
       showDragHandle: true,
     ),
-    dialogTheme: const DialogTheme(
+    dialogTheme: const DialogThemeData(
       backgroundColor: PeachColors.secondaryBackground,
       shape: RoundedRectangleBorder(borderRadius: _cardRadius),
     ),

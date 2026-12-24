@@ -178,7 +178,7 @@ class NowPlayingScreen extends ConsumerWidget {
             onSelected: (value) {
               switch (value) {
                 case 'share':
-                  SharePlus.instance.share(ShareParams(text: '${song.title} by ${song.artistName} on Peach Music'));
+                  Share.share('${song.title} by ${song.artistName} on Peach Music');
                 case 'sleep':
                   _pickSleepTimer(context, ref);
                 case 'speed':

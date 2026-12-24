@@ -184,9 +184,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       onAddToQueue: song.isPlayable ? () => _addToQueue(song) : null,
       onAddToPlaylist: song.isPlayable ? () => showAddToPlaylistSheet(context, ref, song) : null,
       onDownload: song.isPlayable ? () => _download(song) : null,
-      onShare: () => SharePlus.instance.share(
-        ShareParams(text: '${song.title} by ${song.artistName} on Peach Music'),
-      ),
+      onShare: () => Share.share('${song.title} by ${song.artistName} on Peach Music'),
     );
   }
 

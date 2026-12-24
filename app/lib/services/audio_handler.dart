@@ -84,8 +84,8 @@ class PeachAudioHandler extends BaseAudioHandler with SeekHandler implements Pla
   void _broadcast(PlayerState state) {
     playbackState.add(playbackState.value.copyWith(
       controls: [
-        if (state.playing) MediaControl.pause() else MediaControl.play(),
-        MediaControl.stop(),
+        if (state.playing) MediaControl.pause else MediaControl.play,
+        MediaControl.stop,
       ],
       systemActions: const {MediaAction.seek},
       androidCompactActionIndices: const [0, 1],

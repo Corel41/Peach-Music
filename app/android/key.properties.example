@@ -1,0 +1,6 @@
+# Copy this file to app/android/key.properties (git-ignored) and fill in real values.
+# Keep the keystore file itself outside the repository.
+storePassword=change-me
+keyPassword=change-me
+keyAlias=peach-release
+storeFile=/absolute/path/to/peach-release.jks

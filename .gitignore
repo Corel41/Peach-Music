@@ -21,3 +21,8 @@ app/android/app/google-services.json
 
 # Local execution ledger and scratch
 .superpowers/
+
+# Android signing files (never commit)
+app/android/key.properties
+*.jks
+*.keystore

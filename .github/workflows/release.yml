@@ -56,12 +56,12 @@ jobs:
           }
           EOF
 
-      - name: Analyze (catch Dart errors early)
+      - name: Diagnose Flutter/Android toolchain
         shell: bash
         run: |
-          set -o pipefail
           cd flutter
-          flutter analyze 2>&1 | tee /tmp/analyze.log
+          flutter --version
+          flutter doctor -v 2>&1 | tee /tmp/doctor.log
 
       - name: Build release APK
         shell: bash

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/auth/auth_controller.dart';
+import '../features/auth/login_screen.dart';
+import '../features/auth/signup_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/player/mini_player.dart';
@@ -22,7 +25,10 @@ class AuthState {
       );
 }
 
-final authStateProvider = Provider<AuthState>((ref) => const AuthState(isSignedIn: false));
+final authStateProvider = Provider<AuthState>((ref) {
+  final session = ref.watch(authControllerProvider).valueOrNull;
+  return AuthState(isSignedIn: session != null);
+});
 
 /// Router with four bottom destinations and the secondary routes.
 GoRouter createRouter(AuthState auth) {
@@ -36,8 +42,8 @@ GoRouter createRouter(AuthState auth) {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (context, state) => const _AuthPlaceholder(title: 'Sign in')),
-      GoRoute(path: '/signup', builder: (context, state) => const _AuthPlaceholder(title: 'Create account')),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
         branches: [
@@ -108,19 +114,6 @@ class AppShell extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AuthPlaceholder extends StatelessWidget {
-  const _AuthPlaceholder({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(child: Text(title, style: Theme.of(context).textTheme.headlineSmall)),
     );
   }
 }

@@ -120,3 +120,18 @@ flutter run \
   Function secrets or the worker env.
 - The Edge Functions answer playback and acquisition requests for signed-in
   users only. The worker uses the service-role key and runs outside the app.
+
+### 7. R2 live check (manual)
+
+The worker unit tests sign R2 URLs offline with fake keys. To check the real
+bucket, fill the `R2_*` values in `worker/.env` and run this smoke test from
+`worker/`. It writes one temporary object, reads its size, prints a signed URL,
+and deletes the object. It never prints a credential.
+
+```bash
+cd worker
+node --env-file=.env --input-type=module -e "import { loadConfig } from './src/config.ts'; import { R2Storage } from './src/storage/r2_storage.ts'; const c = loadConfig(process.env); const s = new R2Storage(c.r2); const key = 'temporary/smoke/' + Date.now(); await s.putObject(key, new TextEncoder().encode('ok'), 'text/plain'); console.log(await s.headObject(key)); console.log(await s.signGetUrl(key, 60)); await s.deleteObject(key); console.log('deleted');"
+```
+
+Expected: `{ exists: true, sizeBytes: 2 }`, a URL on your `R2_ENDPOINT` with
+`X-Amz-Expires=60`, then `deleted`.

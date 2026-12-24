@@ -231,11 +231,13 @@ begin
     raise exception 'worker id is required' using errcode = '22023';
   end if;
 
+  -- Pending jobs, retryable failed jobs, and jobs left in a resumable stage by
+  -- a retry or a stale-claim reset (claimed_by is null, not completed/failed).
   select j.id into v_id
     from public.acquisition_jobs j
    where j.claimed_by is null
-     and (j.status = 'pending'
-          or (j.status = 'failed' and j.retry_count < j.max_retries))
+     and j.status <> 'completed'
+     and (j.status <> 'failed' or j.retry_count < j.max_retries)
    order by j.created_at
    limit 1
    for update skip locked;

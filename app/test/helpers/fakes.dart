@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:peach_music/data/models/song.dart';
 import 'package:peach_music/data/repositories/catalogue_repository.dart';
+import 'package:peach_music/data/repositories/download_repository.dart';
 import 'package:peach_music/data/repositories/library_repository.dart';
 import 'package:peach_music/data/repositories/playback_url_repository.dart';
 import 'package:peach_music/services/audio_handler.dart';
@@ -283,5 +284,81 @@ class InMemoryLibraryApi implements LibraryApi {
       for (final id in ids)
         if (songs.containsKey(id)) Map<String, dynamic>.from(songs[id]!),
     ];
+  }
+}
+
+/// In-memory DownloadApi. Rows keep the embedded song shape used by
+/// Download.fromRow.
+class InMemoryDownloadApi implements DownloadApi {
+  InMemoryDownloadApi({this.userId = 'user-1', Map<String, Map<String, dynamic>>? songs})
+      : songs = songs ?? {
+          's1': {'id': 's1', 'title': 'Tumaini', 'artist_name': 'Sauti Band', 'duration_ms': 200000},
+        };
+
+  final String? userId;
+  final Map<String, Map<String, dynamic>> songs;
+  final List<Map<String, dynamic>> rows = [];
+  int _sequence = 0;
+
+  Map<String, dynamic> _withSong(Map<String, dynamic> row) {
+    final song = songs[row['song_id']];
+    return {
+      ...row,
+      if (song != null) 'songs': Map<String, dynamic>.from(song),
+    };
+  }
+
+  @override
+  Future<String?> currentUserId() async => userId;
+
+  @override
+  Future<Map<String, dynamic>> upsertDownload(Map<String, dynamic> row) async {
+    final index = rows.indexWhere(
+      (item) => item['user_id'] == row['user_id'] && item['song_id'] == row['song_id'],
+    );
+    if (index >= 0) {
+      rows[index] = {...rows[index], ...row};
+      return _withSong(rows[index]);
+    }
+    final stored = {'id': 'dl-${++_sequence}', ...row};
+    rows.add(stored);
+    return _withSong(stored);
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateDownload(String id, Map<String, dynamic> patch) async {
+    final index = rows.indexWhere((item) => item['id'] == id);
+    if (index < 0) throw StateError('download not found');
+    rows[index] = {...rows[index], ...patch};
+    return _withSong(rows[index]);
+  }
+
+  @override
+  Future<Map<String, dynamic>?> rowForSong(String userId, String songId) async {
+    for (final row in rows) {
+      if (row['user_id'] == userId && row['song_id'] == songId) return _withSong(row);
+    }
+    return null;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> rowById(String id) async {
+    for (final row in rows) {
+      if (row['id'] == id) return _withSong(row);
+    }
+    return null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> rowsForUser(String userId) async {
+    return [
+      for (final row in rows.reversed)
+        if (row['user_id'] == userId) _withSong(row),
+    ];
+  }
+
+  @override
+  Future<void> deleteRow(String id) async {
+    rows.removeWhere((row) => row['id'] == id);
   }
 }

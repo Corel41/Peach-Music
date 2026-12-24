@@ -11,8 +11,10 @@ import '../data/repositories/catalogue_repository.dart';
 import '../data/repositories/playback_url_repository.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/repositories/profile_repository.dart';
+import '../data/repositories/download_repository.dart';
 import '../features/auth/auth_controller.dart';
 import 'audio_handler.dart';
+import 'download_service.dart';
 
 export 'audio_handler.dart' show playbackEngineProvider;
 
@@ -242,26 +244,65 @@ class PlaybackController extends Notifier<PlaybackState> {
     if (queue.isEmpty) return;
     final index = state.index.clamp(0, queue.length - 1);
     final song = queue[index];
+
+    // Offline: play the completed local download and skip playback-url entirely.
+    var offline = false;
     try {
-      final url = await ref.read(playbackUrlRepositoryProvider).getPlaybackUrl(song.id);
-      // The queue may have changed while the URL was loading.
-      if (state.queue.isEmpty || state.queue[state.index.clamp(0, state.queue.length - 1)].id != song.id) {
+      offline = await ref.read(offlineCheckProvider)();
+    } catch (_) {
+      offline = false;
+    }
+    if (offline) {
+      final localPath = await _localPathFor(song.id);
+      if (localPath != null) {
+        await _playSource(Uri.file(localPath).toString(), song);
         return;
       }
-      await _engine.loadUrl(url, title: song.title, artist: song.artistName);
-      await _engine.play();
-      state = state.copyWith(
-        currentSong: song,
-        isPlaying: true,
-        position: Duration.zero,
-        duration: song.duration ?? Duration.zero,
-      );
-      _persist();
-    } on TrackNotAvailableException {
-      await _handlePlaybackUnavailable();
-    } catch (_) {
-      await _handlePlaybackUnavailable();
     }
+
+    String? url;
+    try {
+      url = await ref.read(playbackUrlRepositoryProvider).getPlaybackUrl(song.id);
+    } catch (_) {
+      url = null;
+    }
+    // The queue may have changed while the URL was loading.
+    if (state.queue.isEmpty || state.queue[state.index.clamp(0, state.queue.length - 1)].id != song.id) {
+      return;
+    }
+    if (url != null) {
+      await _playSource(url, song);
+      return;
+    }
+    // Fall back to a completed download when the URL cannot be fetched.
+    final localPath = await _localPathFor(song.id);
+    if (localPath != null) {
+      await _playSource(Uri.file(localPath).toString(), song);
+      return;
+    }
+    await _handlePlaybackUnavailable();
+  }
+
+  Future<String?> _localPathFor(String songId) async {
+    try {
+      final download = await ref.read(downloadRepositoryProvider).findCompletedForSong(songId);
+      final path = download?.localPath;
+      return (path == null || path.isEmpty) ? null : path;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _playSource(String source, Song song) async {
+    await _engine.loadUrl(source, title: song.title, artist: song.artistName);
+    await _engine.play();
+    state = state.copyWith(
+      currentSong: song,
+      isPlaying: true,
+      position: Duration.zero,
+      duration: song.duration ?? Duration.zero,
+    );
+    _persist();
   }
 
   Future<void> _handlePlaybackUnavailable() async {

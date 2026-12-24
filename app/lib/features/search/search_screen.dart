@@ -40,6 +40,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added ${song.title} to the queue')));
   }
 
+  Future<void> _download(Song song) async {
+    try {
+      await ref.read(downloadServiceProvider).enqueue(song);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Downloading ${song.title}')));
+    } on DownloadException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not start the download')),
+      );
+    }
+  }
+
   void _openSong(Song song) {
     if (song.isPlayable) {
       _play(song);
@@ -167,7 +183,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       onPlay: song.isPlayable ? () => _play(song) : null,
       onAddToQueue: song.isPlayable ? () => _addToQueue(song) : null,
       onAddToPlaylist: song.isPlayable ? () => showAddToPlaylistSheet(context, ref, song) : null,
-      onDownload: song.isPlayable ? () => ref.read(downloadServiceProvider).enqueue(song) : null,
+      onDownload: song.isPlayable ? () => _download(song) : null,
       onShare: () => SharePlus.instance.share(
         ShareParams(text: '${song.title} by ${song.artistName} on Peach Music'),
       ),

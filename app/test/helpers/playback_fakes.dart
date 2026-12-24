@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peach_music/data/models/song.dart';
 import 'package:peach_music/data/repositories/catalogue_repository.dart';
+import 'package:peach_music/data/repositories/download_repository.dart';
 import 'package:peach_music/data/repositories/library_repository.dart';
 import 'package:peach_music/data/repositories/playback_url_repository.dart';
 import 'package:peach_music/features/auth/auth_controller.dart';
 import 'package:peach_music/features/player/mini_player.dart';
 import 'package:peach_music/services/audio_handler.dart';
+import 'package:peach_music/services/download_service.dart';
 import 'package:peach_music/services/playback_service.dart';
 
 import 'fakes.dart';
@@ -24,8 +26,11 @@ class PlaybackHarness {
     Map<String, String>? urls,
     this.libraryApi,
     this.catalogue,
+    DownloadRepository? downloadRepository,
+    this.offline = false,
     int seed = 1,
-  })  : engine = FakePlaybackEngine(),
+  })  : downloadRepository = downloadRepository ?? DownloadRepository(InMemoryDownloadApi()),
+        engine = FakePlaybackEngine(),
         urlRepository = FakePlaybackUrlRepository(urls ??
             const {
               's1': 'https://r2.example/s1',
@@ -43,6 +48,8 @@ class PlaybackHarness {
       catalogueRepositoryProvider.overrideWithValue(catalogue ?? FakeCatalogueRepository()),
       randomProvider.overrideWithValue(Random(seed)),
       currentUserIdProvider.overrideWithValue(null),
+      downloadRepositoryProvider.overrideWithValue(downloadRepository),
+      offlineCheckProvider.overrideWithValue(() async => offline),
     ]);
   }
 
@@ -51,6 +58,8 @@ class PlaybackHarness {
   final FakeQueueStore queueStore;
   final InMemoryLibraryApi? libraryApi;
   final FakeCatalogueRepository? catalogue;
+  final DownloadRepository downloadRepository;
+  final bool offline;
   final int seed;
   late final ProviderContainer container;
 

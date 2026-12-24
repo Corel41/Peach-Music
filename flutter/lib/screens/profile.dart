@@ -53,7 +53,7 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
+            children: [
               Expanded(child: _Stat('1,284', 'Minutes')),
               SizedBox(width: 12),
               Expanded(child: _Stat('312', 'Songs')),
@@ -69,12 +69,12 @@ class ProfileScreen extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF69C995), Color(0xFFFF9B79)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(24)),
             padding: const EdgeInsets.all(18),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your 2025 in music', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF10201C))),
-                SizedBox(height: 2),
-                Text('Top songs, artists and shareable cards.', style: TextStyle(fontSize: 13, color: Color(0xCC10201C))),
+                const Text('Your 2025 in music', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF10201C))),
+                const SizedBox(height: 2),
+                const Text('Top songs, artists and shareable cards.', style: TextStyle(fontSize: 13, color: Color(0xCC10201C))),
               ],
             ),
           ),

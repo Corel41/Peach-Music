@@ -65,12 +65,12 @@ class HomeScreen extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFF47759), Color(0xFFFF9B79)]), borderRadius: BorderRadius.circular(24)),
           padding: const EdgeInsets.all(18),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Peach Flow is ready', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF2A1410))),
-              SizedBox(height: 2),
-              Text('Continuous personalised listening, just for you.', style: TextStyle(fontSize: 13, color: Color(0xDD2A1410))),
+              const Text('Peach Flow is ready', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF2A1410))),
+              const SizedBox(height: 2),
+              const Text('Continuous personalised listening, just for you.', style: TextStyle(fontSize: 13, color: Color(0xDD2A1410))),
             ],
           ),
         ),

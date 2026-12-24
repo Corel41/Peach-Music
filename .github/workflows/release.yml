@@ -56,11 +56,25 @@ jobs:
           }
           EOF
 
+      - name: Analyze (catch Dart errors early)
+        shell: bash
+        run: |
+          set -o pipefail
+          cd flutter
+          flutter analyze 2>&1 | tee /tmp/analyze.log
+
       - name: Build release APK
         shell: bash
         run: |
+          set -o pipefail
           cd flutter
-          flutter build apk --release
+          flutter build apk --release 2>&1 | tee /tmp/build.log || {
+            echo ""
+            echo "================ FLUTTER BUILD FAILED — last 150 lines ================"
+            tail -150 /tmp/build.log
+            echo "================ END OF BUILD LOG ==================="
+            exit 1
+          }
 
       - name: Verify APK artifact
         shell: bash

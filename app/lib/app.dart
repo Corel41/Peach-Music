@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'core/router.dart';
 import 'core/theme.dart';
@@ -29,33 +30,47 @@ class _PeachAppState extends ConsumerState<PeachApp> {
   }
 
   Future<void> _checkForUpdates() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lastChecked = prefs.getString('last_checked_version');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final pkgInfo = await PackageInfo.fromPlatform();
 
-    final pkgInfo = await PackageInfo.fromPlatform();
-    final currentVersion = pkgInfo.version;
+      final result = await checkForUpdate(
+        dio: Dio(),
+        currentVersion: pkgInfo.version,
+      );
 
-    if (currentVersion == lastChecked) return;
-
-    final result = await checkForUpdate(
-      dio: Dio(),
-      prefs: prefs,
-      currentVersion: currentVersion,
-    );
-
-    if (result.result == UpdateCheckResult.updateAvailable && result.info != null) {
-      final info = result.info!;
-      await prefs.setBool('update_available', true);
-      _scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: Text('Update available: ${info.version}'),
-          action: SnackBarAction(
-            label: 'Details',
-            onPressed: () {
-              // Could navigate to release page later.
-            },
+      if (result.result == UpdateCheckResult.updateAvailable && result.info != null) {
+        final info = result.info!;
+        await prefs.setString('available_update_version', info.version);
+        final messenger = _scaffoldMessengerKey.currentState;
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 12),
+            content: Text('Update available: ${info.version}'),
+            action: SnackBarAction(
+              label: 'Get it',
+              onPressed: () => _openRelease(info),
+            ),
           ),
-        ),
+        );
+      }
+    } catch (_) {
+      // An update check must never stop the app from opening.
+    }
+  }
+
+  Future<void> _openRelease(ReleaseInfo info) async {
+    final url = (info.apkUrl != null && info.apkUrl!.isNotEmpty) ? info.apkUrl! : info.url;
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      _scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text('Open this link to update: ${info.url}')),
       );
     }
   }

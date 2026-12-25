@@ -6,13 +6,16 @@ import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/signup_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/import/import_screen.dart';
 import '../features/library/downloads_screen.dart';
 import '../features/library/playlist_screen.dart';
+import '../features/library/requests_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/player/mini_player.dart';
 import '../features/player/now_playing_screen.dart';
 import '../features/player/queue_sheet.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/profile/stats_screen.dart';
 import '../features/search/search_screen.dart';
 
 /// Signed-in state used by the router redirect. Task 14 makes this provider
@@ -70,6 +73,9 @@ GoRouter createRouter(AuthState auth) {
       GoRoute(path: '/playlist/:id', builder: (context, state) => PlaylistScreen(playlistId: state.pathParameters['id'] ?? '')),
       GoRoute(path: '/queue', builder: (context, state) => const QueueSheet(embedded: true)),
       GoRoute(path: '/downloads', builder: (context, state) => const DownloadsScreen()),
+      GoRoute(path: '/requests', builder: (context, state) => const RequestsScreen()),
+      GoRoute(path: '/stats', builder: (context, state) => const StatsScreen()),
+      GoRoute(path: '/import', builder: (context, state) => const ImportScreen()),
     ],
   );
 }

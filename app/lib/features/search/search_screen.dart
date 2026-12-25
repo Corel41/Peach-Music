@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/recording_key.dart';
@@ -196,6 +197,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(
         title: const Text('Search'),
         actions: [
+          IconButton(
+            key: const Key('search-import-youtube'),
+            tooltip: 'Import from YouTube',
+            onPressed: () => context.push('/import'),
+            icon: const Icon(Icons.playlist_add_rounded),
+          ),
           IconButton(
             key: const Key('search-request-track'),
             tooltip: 'Request a track',

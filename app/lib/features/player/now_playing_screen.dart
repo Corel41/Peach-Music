@@ -8,6 +8,7 @@ import '../../services/playback_service.dart';
 import '../../widgets/artwork.dart';
 import '../../widgets/state_views.dart';
 import '../search/song_result_tile.dart' show SongResultTile;
+import 'lyrics_sheet.dart';
 import 'queue_sheet.dart';
 
 class NowPlayingScreen extends ConsumerWidget {
@@ -200,7 +201,32 @@ class NowPlayingScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: SafeArea(
+      body: Stack(
+        children: [
+          // Soft peach glow behind the artwork. It keeps the dark look calm.
+          Positioned(
+            top: -120,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  width: 380,
+                  height: 380,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        PeachColors.peachOrange.withAlpha(46),
+                        PeachColors.peachOrange.withAlpha(0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           children: [
@@ -319,14 +345,27 @@ class NowPlayingScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
               children: [
                 TextButton.icon(
                   key: const Key('now-playing-favorite'),
                   onPressed: () => _toggleFavorite(context, ref, song.id),
-                  icon: const Icon(Icons.favorite_border_rounded),
+                  icon: const Icon(Icons.favorite_border_rounded, size: 20),
                   label: const Text('Favourite'),
+                ),
+                TextButton.icon(
+                  key: const Key('now-playing-lyrics'),
+                  onPressed: () => showLyricsSheet(
+                    context,
+                    title: song.title,
+                    artist: song.artistName,
+                    durationMs: durationMs > 0 ? durationMs : song.durationMs,
+                  ),
+                  icon: const Icon(Icons.lyrics_rounded, size: 20),
+                  label: const Text('Lyrics'),
                 ),
                 TextButton.icon(
                   key: const Key('now-playing-queue'),
@@ -335,7 +374,7 @@ class NowPlayingScreen extends ConsumerWidget {
                     isScrollControlled: true,
                     builder: (_) => const QueueSheet(),
                   ),
-                  icon: const Icon(Icons.queue_music_rounded),
+                  icon: const Icon(Icons.queue_music_rounded, size: 20),
                   label: Text('Queue (${playback.queue.length})'),
                 ),
               ],
@@ -363,6 +402,8 @@ class NowPlayingScreen extends ConsumerWidget {
               ),
           ],
         ),
+          ),
+        ],
       ),
     );
   }

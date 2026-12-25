@@ -26,6 +26,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           title: const Text('Library'),
           actions: [
             IconButton(
+              key: const Key('library-import-youtube'),
+              tooltip: 'Import from YouTube',
+              onPressed: () => context.push('/import'),
+              icon: const Icon(Icons.playlist_add_rounded),
+            ),
+            IconButton(
+              key: const Key('library-requests'),
+              tooltip: 'My requests',
+              onPressed: () => context.push('/requests'),
+              icon: const Icon(Icons.pending_actions_rounded),
+            ),
+            IconButton(
               tooltip: 'On this device',
               onPressed: () => context.push('/downloads'),
               icon: const Icon(Icons.download_done_rounded),

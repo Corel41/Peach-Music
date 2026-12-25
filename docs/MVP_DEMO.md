@@ -113,6 +113,16 @@ Status key: **Verified locally** = automated checks passed here (SQL/Deno/Node).
 | 14 | Basic offline downloads | App code written (Task 19); not run |
 | 15 | Basic admin (dashboard, jobs, retry, catalogue, users) | Admin RPC verified (060); admin app code written (Task 22) |
 
+## Features added after the MVP (v0.0.10)
+
+| Feature | What it does | Status |
+|---|---|---|
+| YouTube playlist import (`/import`) | Reads a public YouTube link, matches songs to the catalogue, finds missing songs on Audius and requests them. No audio is copied from YouTube | Functions: Deno tests pass (fixtures only). App code written; not compiled here |
+| Lyrics in Now Playing | LRCLIB lyrics. Synced lines follow playback | App code written; parsing tested in `app/test/lyrics_parse_test.dart` (not run here) |
+| My requests (`/requests`) | Request list with live job state, play ready songs, retry failed jobs | SQL function tested (070); app code written |
+| My listening (`/stats`) | Listening totals, plays per day, top songs and artists | SQL function tested (070); app code written |
+| Now Playing polish | Soft peach glow behind the artwork, Lyrics button | App code written; not viewed on a device |
+
 ## Known gaps
 
 - **Deployed demo not run.** No deployed row ids or timestamps yet; the table above
@@ -123,6 +133,7 @@ Status key: **Verified locally** = automated checks passed here (SQL/Deno/Node).
 - **Supabase CLI/Docker not available here.** SQL was verified with PGlite and a
   pgTAP shim, not `supabase test db` on real Postgres. Run the real suite on the host.
 - **Edge Functions not deployed and live R2 check not run.** Do both per `docs/SETUP.md`.
+  `import-playlist` and `audius-find` are new and not deployed or called live yet.
 - **Audius approval is open.** The owner should ask Audius in writing
   (api@audius.co) whether long-lived copies in the shared R2 catalogue are allowed
   under its API Terms. The pipeline does not depend on the answer. Audius

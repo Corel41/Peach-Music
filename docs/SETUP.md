@@ -21,7 +21,7 @@ Audius key.
 | `SUPABASE_URL` | Worker env and app build | Project URL; the app gets it with `--dart-define` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Worker env only | Full database access. Never put it in the app |
 | `ACQUISITION_PROVIDER` | Worker env | Set to `audius` |
-| `AUDIUS_API_KEY` | Worker env only | Free key from https://api.audius.co/plans. See [providers/audius.md](providers/audius.md) |
+| `AUDIUS_API_KEY` | Worker env and Edge Function secrets | Free key from https://api.audius.co/plans. See [providers/audius.md](providers/audius.md). The `audius-find` function uses it for YouTube import lookups |
 | `FFMPEG_PATH` | Worker env | Path to the `ffmpeg` program. `ffprobe` is expected next to it, or on `PATH` |
 | `POLL_INTERVAL_MS` | Worker env | Delay between job claims. Start with `2000` |
 | `SUPABASE_ANON_KEY` | App build only | Public client key; pass it with `--dart-define` |
@@ -135,3 +135,26 @@ node --env-file=.env --input-type=module -e "import { loadConfig } from './src/c
 
 Expected: `{ exists: true, sizeBytes: 2 }`, a URL on your `R2_ENDPOINT` with
 `X-Amz-Expires=60`, then `deleted`.
+
+### 8. Deploy the YouTube import functions
+
+The import feature adds two Edge Functions and one migration:
+
+- `import-playlist` reads the public song list from a YouTube or YouTube Music
+  link. It returns the link kind, title and songs. It does not download audio.
+- `audius-find` searches Audius for a missing song and returns a public,
+  downloadable match with its `audius.co` link. The worker's existing gate
+  checks still apply when the song is requested.
+- `20261225000100_requests_and_stats.sql` adds the `my_acquisition_requests`
+  and `listening_stats` database functions for the My requests and My listening
+  pages.
+
+```bash
+supabase db push
+supabase functions deploy playback-url request-acquisition import-playlist audius-find
+supabase secrets set AUDIUS_API_KEY=<your-audius-key>
+```
+
+No Edge Function needs a new secret for YouTube import. The app still holds
+only `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Lyrics come from LRCLIB, which
+needs no key.

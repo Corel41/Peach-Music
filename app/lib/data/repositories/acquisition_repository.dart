@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/acquisition_job.dart';
+import '../models/acquisition_request.dart';
 
 final acquisitionRepositoryProvider = Provider<AcquisitionRepository>(
   (ref) => AcquisitionRepository(Supabase.instance.client),
@@ -66,6 +67,16 @@ class AcquisitionRepository {
     } on FunctionException catch (error) {
       throw AcquisitionException(_messageFor(error));
     }
+  }
+
+  /// The signed-in user's acquisition requests, newest first.
+  Future<List<MyRequest>> myRequests({int limit = 50}) async {
+    final rows = await _client.rpc('my_acquisition_requests', params: {'p_limit': limit});
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map>()
+        .map((row) => MyRequest.fromRow(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   /// Emits the job row each time it changes. One active job exists per recording.

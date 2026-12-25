@@ -153,6 +153,9 @@ class ImportController extends AsyncNotifier<ImportState> {
     return const ImportState();
   }
 
+  /// True while requestAllMissing is working through the song list.
+  bool get batchRunning => state.valueOrNull?.batchRunning ?? false;
+
   void _updateItem(int index, ImportItem item) {
     final current = state.valueOrNull;
     if (current == null || index < 0 || index >= current.items.length) return;

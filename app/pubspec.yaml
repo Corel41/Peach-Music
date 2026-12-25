@@ -1,7 +1,7 @@
 name: peach_music
 description: Peach Music Android app
 publish_to: "none"
-version: 0.0.07+1
+version: 0.0.08+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -54,10 +54,7 @@ flutter_launcher_icons:
 
 flutter_native_splash:
   color: "#101014"
-  image: "assets/icon/splash_logo.png"
   android: true
   ios: false
   android_12:
     color: "#101014"
-    image: "assets/icon/splash_logo.png"
-    icon_background_color: "#101014"

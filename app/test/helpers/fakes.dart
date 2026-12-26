@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:peach_music/data/models/queue_item.dart';
 import 'package:peach_music/data/models/song.dart';
 import 'package:peach_music/data/repositories/catalogue_repository.dart';
 import 'package:peach_music/data/repositories/download_repository.dart';

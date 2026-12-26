@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peach_music/app.dart';
 import 'package:peach_music/core/router.dart';
+import 'package:peach_music/services/audio_handler.dart';
+
+import 'helpers/fakes.dart';
 
 void main() {
   testWidgets('signed-out user lands on the login route', (tester) async {
@@ -20,7 +23,10 @@ void main() {
   testWidgets('signed-in user sees four destinations and no mini-player when idle', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authStateProvider.overrideWithValue(const AuthState(isSignedIn: true))],
+        overrides: [
+          authStateProvider.overrideWithValue(const AuthState(isSignedIn: true)),
+          playbackEngineProvider.overrideWithValue(FakePlaybackEngine()),
+        ],
         child: const PeachApp(),
       ),
     );
@@ -40,7 +46,10 @@ void main() {
     final router = createRouter(const AuthState(isSignedIn: true));
     router.go('/login');
     await tester.pumpWidget(
-      MaterialApp.router(routerConfig: createRouter(const AuthState(isSignedIn: true))),
+      ProviderScope(
+        overrides: [playbackEngineProvider.overrideWithValue(FakePlaybackEngine())],
+        child: MaterialApp.router(routerConfig: createRouter(const AuthState(isSignedIn: true))),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);

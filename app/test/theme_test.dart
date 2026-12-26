@@ -13,7 +13,7 @@ void main() {
     expect(theme.colorScheme.surface, const Color(0xFF24242C));
     expect(theme.colorScheme.error, const Color(0xFFF27777));
     expect(theme.brightness, Brightness.dark);
-    expect(theme.fontFamily, 'Manrope');
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'Manrope');
   });
 
   test('PeachColors exposes every spec token', () {

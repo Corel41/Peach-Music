@@ -29,7 +29,7 @@ class PlaybackHarness {
     DownloadRepository? downloadRepository,
     this.offline = false,
     int seed = 1,
-  })  : downloadRepository = downloadRepository ?? DownloadRepository(InMemoryDownloadApi()),
+  })  : _downloadRepository = downloadRepository ?? DownloadRepository(InMemoryDownloadApi()),
         engine = FakePlaybackEngine(),
         urlRepository = FakePlaybackUrlRepository(urls ??
             const {
@@ -48,7 +48,7 @@ class PlaybackHarness {
       catalogueRepositoryProvider.overrideWithValue(catalogue ?? FakeCatalogueRepository()),
       randomProvider.overrideWithValue(Random(seed)),
       currentUserIdProvider.overrideWithValue(null),
-      downloadRepositoryProvider.overrideWithValue(downloadRepository),
+      downloadRepositoryProvider.overrideWithValue(_downloadRepository),
       offlineCheckProvider.overrideWithValue(() async => offline),
     ]);
   }
@@ -58,7 +58,7 @@ class PlaybackHarness {
   final FakeQueueStore queueStore;
   final InMemoryLibraryApi? libraryApi;
   final FakeCatalogueRepository? catalogue;
-  final DownloadRepository downloadRepository;
+  final DownloadRepository _downloadRepository;
   final bool offline;
   final int seed;
   late final ProviderContainer container;

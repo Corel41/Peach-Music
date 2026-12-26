@@ -175,7 +175,7 @@ class PlaybackController extends Notifier<PlaybackState> {
       _sleepTimer?.cancel();
       _persistTimer?.cancel();
     });
-    unawaited(_restore());
+    unawaited(Future<void>.microtask(_restore));
     return const PlaybackState();
   }
 

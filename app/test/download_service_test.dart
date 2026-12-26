@@ -15,27 +15,29 @@ import 'helpers/playback_fakes.dart';
 class FakeDownloadPlatform implements DownloadPlatform {
   FakeDownloadPlatform({
     required this.dir,
-    this.connection = DownloadConnection.wifi,
-    this.wifiOnly = true,
-    this.userId = 'user-1',
-  });
+    DownloadConnection connection = DownloadConnection.wifi,
+    bool wifiOnly = true,
+    String? userId = 'user-1',
+  })  : connectionValue = connection,
+        wifiOnlyValue = wifiOnly,
+        userIdValue = userId;
 
   final Directory dir;
-  DownloadConnection connection;
-  bool wifiOnly;
-  final String? userId;
+  DownloadConnection connectionValue;
+  bool wifiOnlyValue;
+  final String? userIdValue;
 
   @override
   Future<Directory> baseDirectory() async => dir;
 
   @override
-  Future<DownloadConnection> connection() async => connection;
+  Future<DownloadConnection> connection() async => connectionValue;
 
   @override
-  Future<bool> wifiOnlyPreference() async => wifiOnly;
+  Future<bool> wifiOnlyPreference() async => wifiOnlyValue;
 
   @override
-  Future<String?> userId() async => userId;
+  Future<String?> userId() async => userIdValue;
 }
 
 class FakeDownloadHttpClient implements DownloadHttpClient {

@@ -8,6 +8,8 @@ class MockGoTrueClient extends Mock implements GoTrueClient {}
 
 class FakeSession extends Fake implements Session {}
 
+class FakeUser extends Fake implements User {}
+
 void main() {
   late MockGoTrueClient client;
 
@@ -60,7 +62,7 @@ void main() {
   test('valid sign-in sets the session', () async {
     final session = FakeSession();
     when(() => client.signInWithPassword(email: 'a@example.com', password: 'password1'))
-        .thenAnswer((_) async => AuthResponse(session: session));
+        .thenAnswer((_) async => AuthResponse(session: session, user: FakeUser()));
     final container = makeContainer();
     final notifier = container.read(authControllerProvider.notifier);
     await container.read(authControllerProvider.future);
@@ -73,7 +75,7 @@ void main() {
   test('sign out clears the session', () async {
     final session = FakeSession();
     when(() => client.signInWithPassword(email: 'a@example.com', password: 'password1'))
-        .thenAnswer((_) async => AuthResponse(session: session));
+        .thenAnswer((_) async => AuthResponse(session: session, user: FakeUser()));
     when(() => client.signOut()).thenAnswer((_) async {});
     final container = makeContainer();
     final notifier = container.read(authControllerProvider.notifier);

@@ -1,9 +1,0 @@
-{
-  "lock": false,
-  "imports": {
-    "@supabase/supabase-js": "npm:@supabase/supabase-js@2"
-  },
-  "tasks": {
-    "test": "deno test --allow-env tests/"
-  }
-}

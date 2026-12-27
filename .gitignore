@@ -1,28 +1,46 @@
-# Local environment files. Keep the examples, ignore real secrets.
-.env*
-!.env.example
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
-# Node worker
-worker/node_modules
-worker/.env
+# dependencies
+node_modules/
 
-# Flutter app and admin build output
-app/.dart_tool
-app/build
-admin/build
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
 
-# Supabase local stack state
-.supabase/
-
-# Android signing and service files
-*.keystore
-key.properties
-app/android/app/google-services.json
-
-# Local execution ledger and scratch
-.superpowers/
-
-# Android signing files (never commit)
-app/android/key.properties
+# Native
+.kotlin/
+*.orig.*
 *.jks
-*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+.env
+
+# graphify (bản đồ code cho AI, tự tạo lại được)
+graphify-out/

@@ -1,0 +1,65 @@
+diff --git a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js
+index 615eb91..44c9e1a 100644
+--- a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js
++++ b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-dev.js
+@@ -1307,7 +1307,7 @@ __DEV__ &&
+           (_enableNativeEventTargetEventDispatching =
+             "function" === typeof event && event()));
+         if (_enableNativeEventTargetEventDispatching)
+-          null != eventTarget &&
++          
+             reactPrivateInterface.dispatchNativeEvent(
+               eventTarget,
+               topLevelType,
+diff --git a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js
+index bf3cacd..e202964 100644
+--- a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js
++++ b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-prod.js
+@@ -1338,7 +1338,7 @@ function dispatchEvent(target, topLevelType, nativeEventParam) {
+       (_enableNativeEventTargetEventDispatching =
+         "function" === typeof event && event()));
+     if (_enableNativeEventTargetEventDispatching)
+-      null != eventTarget &&
++      
+         reactPrivateInterface.dispatchNativeEvent(
+           eventTarget,
+           topLevelType,
+diff --git a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js
+index 1934f48..f9de685 100644
+--- a/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js
++++ b/node_modules/react-native/Libraries/Renderer/implementations/ReactFabric-profiling.js
+@@ -1405,7 +1405,7 @@ function dispatchEvent(target, topLevelType, nativeEventParam) {
+       (_enableNativeEventTargetEventDispatching =
+         "function" === typeof event && event()));
+     if (_enableNativeEventTargetEventDispatching)
+-      null != eventTarget &&
++      
+         reactPrivateInterface.dispatchNativeEvent(
+           eventTarget,
+           topLevelType,
+diff --git a/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js b/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js
+index f733308..68e4f32 100644
+--- a/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js
++++ b/node_modules/react-native/src/private/renderer/events/dispatchNativeEvent.js
+@@ -37,13 +37,20 @@ import {
+  * enableNativeEventTargetEventDispatching is enabled.
+  */
+ export default function dispatchNativeEvent(
+-  target: EventTarget,
++  target: EventTarget | null,
+   type: string,
+   payload: {[string]: unknown},
+ ): void {
+   // Process responder events before normal event dispatch.
+   processResponderEvent(type, target, payload);
+ 
++  // The view was unmounted during the touch: the responder system still has to
++  // hear that the touch ended, nothing else can receive the event (#59519)
++  if (target == null) {
++    rethrowCaughtError();
++    return;
++  }
++
+   try {
+     // Normal EventTarget dispatch
+     const bubbleConfig = customBubblingEventTypes[type];

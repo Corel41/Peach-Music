@@ -2,7 +2,7 @@
 // developer through Resend.
 //
 // Request body: { device_id, day, model, platform, os, app_version, update_id, crashes, errors, log }
-// Answers: { ok: true } | 400 { error: 'missing' } | 429 { error: 'limit' } | 500 { error: 'config' | 'mail' }
+// Answers: { ok: true } | 400 { error: 'missing' | 'bad_json' } | 405 { error: 'method' } | 500 { error: 'config' | 'mail' }
 //
 // Edge Function secrets (Supabase dashboard → Edge Functions → Secrets):
 //   RESEND_API_KEY  required
@@ -12,13 +12,12 @@ const FROM = Deno.env.get('SEND_LOG_FROM') ?? 'ZYX Logs <onboarding@resend.dev>'
 const TO = Deno.env.get('SEND_LOG_TO') ?? Deno.env.get('DEV_EMAIL') ?? '';
 const KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const MAX_LOG = 1048576; // 1 M characters, same as upload_device_log
-const EVERY_MS = 10 * 60 * 1000; // one mail per device every 10 minutes
-const lastSent = new Map<string, number>();
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-const clean = (v: unknown, max: number) => String(v ?? '').slice(0, max);
+// The live function accepts numbers as well as text, but not null or missing.
+const str = (v: unknown) => (v == null ? '' : String(v));
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -26,29 +25,29 @@ Deno.serve(async (req) => {
       headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' },
     });
   }
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
   try {
-    const body = await req.json().catch(() => ({}));
-    const deviceId = clean(body.device_id, 120).trim();
-    const day = clean(body.day, 10).trim();
-    const log = typeof body.log === 'string' ? body.log.slice(-MAX_LOG) : '';
-    if (!deviceId || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !log) return json({ error: 'missing' }, 400);
-
-    const now = Date.now();
-    for (const [id, at] of lastSent) {
-      if (now - at >= EVERY_MS) lastSent.delete(id);
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: 'bad_json' }, 400);
     }
-    if (now - (lastSent.get(deviceId) ?? 0) < EVERY_MS) return json({ error: 'limit' }, 429);
-    lastSent.set(deviceId, now);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) body = {};
+    const deviceId = str(body.device_id).trim();
+    const day = str(body.day).slice(0, 10) || new Date().toISOString().slice(0, 10);
+    const log = str(body.log).slice(-MAX_LOG);
+    if (!deviceId || !log) return json({ error: 'missing' }, 400);
 
     if (!KEY || !TO) return json({ error: 'config' }, 500);
 
-    const model = clean(body.model, 120) || 'unknown device';
-    const platform = clean(body.platform, 20);
-    const os = clean(body.os, 60);
-    const appVersion = clean(body.app_version, 60);
-    const updateId = clean(body.update_id, 120);
-    const crashes = clean(body.crashes, 10) || '0';
-    const errors = clean(body.errors, 10) || '0';
+    const model = str(body.model).slice(0, 120) || 'unknown device';
+    const platform = str(body.platform).slice(0, 20);
+    const os = str(body.os).slice(0, 60);
+    const appVersion = str(body.app_version).slice(0, 60);
+    const updateId = str(body.update_id).slice(0, 120);
+    const crashes = str(body.crashes).slice(0, 10) || '0';
+    const errors = str(body.errors).slice(0, 10) || '0';
     const head = [
       `ZYX log · ${day}`,
       `Device: ${model} · ${platform} ${os} · ZYX ${appVersion} · update ${updateId.slice(0, 8)}`,

@@ -1,28 +1,28 @@
 -- 000: device health, device logs, log requests and the admin check.
 -- This file goes first because 011, 013 and 025 use the tables below.
 -- The app writes only through report_device, upload_device_log and upload_problem_log (013).
--- Only an admin can read the tables. An admin is a row in app_admins (add it in the Supabase dashboard).
+-- Only an admin can read the tables. An admin is a row in admins (add it in the Supabase dashboard).
 
 create extension if not exists pg_cron;
 
 -- 1) Admin accounts -------------------------------------------------------------------------------------------------
-create table if not exists public.app_admins (
+create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
   created_at timestamptz not null default now()
 );
-alter table public.app_admins enable row level security;
-revoke all on public.app_admins from anon, authenticated;
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.app_admins where user_id = auth.uid());
+  select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated, service_role;
 
 -- 2) Tables ---------------------------------------------------------------------------------------------------------
 create table if not exists public.devices (
-  device_id text primary key check (char_length(device_id) between 3 and 120),
+  device_id text primary key check (char_length(device_id) between 8 and 64),
   model text not null default '',
   os text not null default '',
   app_version text not null default '',
@@ -42,9 +42,10 @@ create table if not exists public.device_health (
   freezes integer not null default 0,
   janks integer not null default 0,
   memory_warnings integer not null default 0,
-  startup_ms integer,
-  peak_js_mb integer,
+  startup_ms integer not null default 600000,
+  peak_js_mb integer not null default 100000,
   log_lines integer not null default 0,
+  updated_at timestamptz not null default now(),
   primary key (device_id, day)
 );
 create index if not exists device_health_day on public.device_health (day desc);
@@ -106,11 +107,8 @@ declare
   v_day jsonb;
   v_pending text[];
 begin
-  if p is null or jsonb_typeof(p) <> 'object' then
-    raise exception 'bad device id' using errcode = 'P0001';
-  end if;
-  v_id := trim(coalesce(p ->> 'device_id', ''));
-  if char_length(v_id) < 3 or char_length(v_id) > 120 then
+  v_id := coalesce(p ->> 'device_id', '');
+  if p is null or jsonb_typeof(p) <> 'object' or char_length(v_id) < 8 or char_length(v_id) > 64 then
     raise exception 'bad device id' using errcode = 'P0001';
   end if;
 
@@ -131,38 +129,36 @@ begin
     update_id = excluded.update_id,
     last_seen = now();
 
-  if jsonb_typeof(p -> 'days') = 'array' then
-    for v_day in select value from jsonb_array_elements(p -> 'days') loop
-      if coalesce(v_day ->> 'day', '') ~ '^\d{4}-\d{2}-\d{2}$' then
-        insert into public.device_health (
-          device_id, day, sessions, crashes, errors, freezes, janks,
-          memory_warnings, startup_ms, peak_js_mb, log_lines
-        ) values (
-          v_id,
-          (v_day ->> 'day')::date,
-          greatest(0, coalesce((v_day ->> 'sessions')::int, 0)),
-          greatest(0, coalesce((v_day ->> 'crashes')::int, 0)),
-          greatest(0, coalesce((v_day ->> 'errors')::int, 0)),
-          greatest(0, coalesce((v_day ->> 'freezes')::int, 0)),
-          greatest(0, coalesce((v_day ->> 'janks')::int, 0)),
-          greatest(0, coalesce((v_day ->> 'memory_warnings')::int, 0)),
-          nullif(v_day ->> 'startup_ms', '')::int,
-          nullif(v_day ->> 'peak_js_mb', '')::int,
-          greatest(0, coalesce((v_day ->> 'log_lines')::int, 0))
-        )
-        on conflict (device_id, day) do update set
-          sessions = excluded.sessions,
-          crashes = excluded.crashes,
-          errors = excluded.errors,
-          freezes = excluded.freezes,
-          janks = excluded.janks,
-          memory_warnings = excluded.memory_warnings,
-          startup_ms = excluded.startup_ms,
-          peak_js_mb = excluded.peak_js_mb,
-          log_lines = excluded.log_lines;
-      end if;
-    end loop;
-  end if;
+  -- No type check on "days": the live function lets jsonb_array_elements raise its own error.
+  for v_day in select value from jsonb_array_elements(p -> 'days') loop
+    insert into public.device_health (
+      device_id, day, sessions, crashes, errors, freezes, janks,
+      memory_warnings, startup_ms, peak_js_mb, log_lines
+    ) values (
+      v_id,
+      (v_day ->> 'day')::date,
+      coalesce((v_day ->> 'sessions')::int, 0),
+      coalesce((v_day ->> 'crashes')::int, 0),
+      coalesce((v_day ->> 'errors')::int, 0),
+      coalesce((v_day ->> 'freezes')::int, 0),
+      coalesce((v_day ->> 'janks')::int, 0),
+      coalesce((v_day ->> 'memory_warnings')::int, 0),
+      coalesce((v_day ->> 'startup_ms')::int, 600000),
+      coalesce((v_day ->> 'peak_js_mb')::int, 100000),
+      coalesce((v_day ->> 'log_lines')::int, 0)
+    )
+    on conflict (device_id, day) do update set
+      sessions = excluded.sessions,
+      crashes = excluded.crashes,
+      errors = excluded.errors,
+      freezes = excluded.freezes,
+      janks = excluded.janks,
+      memory_warnings = excluded.memory_warnings,
+      startup_ms = excluded.startup_ms,
+      peak_js_mb = excluded.peak_js_mb,
+      log_lines = excluded.log_lines,
+      updated_at = now();
+  end loop;
 
   select coalesce(array_agg(day::text order by day), '{}')
     into v_pending
